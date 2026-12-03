@@ -107,6 +107,10 @@ p.body{font-size:13px;line-height:1.85;color:#d6cde4}
 @keyframes fall{to{transform:translateY(440px) rotate(200deg)}}
 .fstar.got{animation:got .35s forwards!important}@keyframes got{to{transform:scale(2.2);opacity:0}}
 .bloom{cursor:pointer}.bloom.poke{animation:pokeit .5s,spin 40s linear infinite}@keyframes pokeit{40%{transform:scale(1.35) rotate(25deg)}}
+.fword{position:absolute;transform:translate(-50%,-50%);font-family:'Instrument Serif';font-style:italic;font-size:30px;color:var(--ink);white-space:nowrap;pointer-events:none;z-index:3;text-shadow:0 0 18px rgba(246,200,107,.8);animation:wordup 1.7s cubic-bezier(.2,.8,.2,1) forwards}
+.fword.last{font-size:42px;color:var(--gold)}
+@keyframes wordup{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+.wlist{font-size:11px;line-height:1.8;color:var(--dim);max-width:290px;margin-top:12px}
 canvas#trail{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
 #yt{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1}
 .np{position:absolute;top:44px;left:14px;z-index:3;display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#fff;padding-top:env(safe-area-inset-top)}
@@ -309,7 +313,7 @@ canvas#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer
   <section class="reveal">
     <p class="kicker">chapter eight</p>
     <h2 class="h2">catch <em class="it">19 stars</em></h2>
-    <p class="body">one for every year. you have 20 seconds. tap them before they fall.</p>
+    <p class="body">one for every year, and every star has a word for you. 20 seconds. go.</p>
     <div class="game" id="game"><div class="gstart"><button class="btn" id="gBtn">start</button><p class="small" id="gBest" style="margin-top:14px"></p></div></div>
   </section>
 
@@ -536,16 +540,19 @@ function story(){const S=C.stories;let i=0,tm,t0;const el=$('#story');el.classLi
   el.onclick=e=>{if(e.target.id==='stX'){close();return}go(e.clientX<innerWidth*.33?i-1:i+1)};go(0)}
 
 /* capsules */
+function floatWord(G,x,y,w,last){const b=G.getBoundingClientRect();const d=document.createElement('div');d.className='fword'+(last?' last':'');d.textContent=w;
+  d.style.left=Math.max(60,Math.min(b.width-60,x-b.left))+'px';d.style.top=(y-b.top)+'px';G.appendChild(d);setTimeout(()=>d.remove(),1700)}
 function game(){const G=$('#game');const best=store.get('gbest',0);if(best&&$('#gBest'))$('#gBest').textContent='your best: '+best;
   $('#gBtn').onclick=()=>{G.innerHTML='<div class="ghud"><span>STARS <b id="gS">0</b></span><span>TIME <b id="gT">20</b></span></div>';let sc=0,t=20,live=true;
     const spawn=()=>{if(!live)return;const st=document.createElement('div');const big=Math.random()<.12;st.className='fstar'+(big?' big':'');st.style.left=(8+Math.random()*84)+'%';st.style.animationDuration=(big?1.6:2+Math.random()*1.8)+'s';
-      st.onpointerdown=e=>{e.stopPropagation();if(st.classList.contains('got'))return;st.classList.add('got');sc+=big?3:1;$('#gS').textContent=sc;vib(12);spark(e.clientX,e.clientY,12);setTimeout(()=>st.remove(),350)};
+      st.onpointerdown=e=>{e.stopPropagation();if(st.classList.contains('got'))return;st.classList.add('got');const W=C.words||[];const wd=sc<W.length?W[sc]:'+1';sc++;$('#gS').textContent=sc;vib(12);spark(e.clientX,e.clientY,12);floatWord(G,e.clientX,e.clientY,wd,sc===W.length);setTimeout(()=>st.remove(),350)};
       st.addEventListener('animationend',()=>{if(!st.classList.contains('got'))st.remove()});G.appendChild(st);setTimeout(spawn,Math.max(260,620-(20-t)*18))};spawn();
     const iv=setInterval(()=>{t--;$('#gT').textContent=t;if(t<=0){clearInterval(iv);live=false;end()}},1000);
     function end(){G.querySelectorAll('.fstar').forEach(x=>x.remove());const b=Math.max(sc,store.get('gbest',0));store.set('gbest',b);ping('star game','she caught '+sc+' stars (best '+b+')');
+      const got=(C.words||[]).slice(0,sc);
       const msg=sc>=19?'you caught '+sc+'. every year of you, caught. now let’s make the 20th one together.':'only '+sc+'? the stars are faster than you. try again (i won’t tell anyone).';
       if(sc>=19){confetti();vib([60,40,60])}
-      G.innerHTML=`<div class="gstart"><div class="inf">${sc}</div><p class="serif it" style="font-size:22px;line-height:1.2;max-width:280px">${msg}</p><button class="btn" id="gBtn">again</button><p class="small" style="margin-top:12px">your best: ${b}</p></div>`;game()}}}
+      G.innerHTML=`<div class="gstart"><div class="inf">${sc}</div><p class="serif it" style="font-size:22px;line-height:1.2;max-width:280px">${msg}</p><p class="wlist">${got.join(' · ')}</p><button class="btn" id="gBtn">again</button><p class="small" style="margin-top:12px">your best: ${b}</p></div>`;game()}}}
 function caps(){const box=$('#caps');const opened=store.get('caps',[]);
   const render=()=>{box.innerHTML='';C.capsules.forEach((c,i)=>{const at=new Date(c.at).getTime(),ready=PREVIEW||Date.now()>=at,isOpen=opened.includes(i);
     const d=document.createElement('div');d.className='cap '+(isOpen?'opened':ready?'ready':'locked');
